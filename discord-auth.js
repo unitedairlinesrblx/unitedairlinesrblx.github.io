@@ -1,6 +1,6 @@
 (() => {
-  const clientId = "1576648258867171389";
-  const redirectUri = "https://unitedairlinesrblx.github.io/index.html";
+  const clientId = "1583929389215645789";
+  const redirectUri = "https://unitedairlinesrblx.github.io/";
   const authorizeUrl = "https://discord.com/oauth2/authorize";
   const tokenUrl = "https://discord.com/api/v10/oauth2/token";
   const currentUserUrl = "https://discord.com/api/v10/users/@me";
