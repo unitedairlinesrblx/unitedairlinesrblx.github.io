@@ -63,9 +63,13 @@
     bookButton.type = "button";
     bookButton.textContent = "Book this flight";
     bookButton.disabled = !apiBase;
-    bookButton.addEventListener("click", () => bookFlight(flight.publicId, flight.flightNumber, bookButton));
+    const feedback = document.createElement("p");
+    feedback.className = "published-flight-feedback";
+    feedback.setAttribute("role", "status");
+    feedback.setAttribute("aria-live", "polite");
+    bookButton.addEventListener("click", () => bookFlight(flight.publicId, flight.flightNumber, bookButton, feedback));
 
-    card.append(route, details, bookButton);
+    card.append(route, details, bookButton, feedback);
     return card;
   }
 
@@ -144,13 +148,19 @@
     }
   }
 
-  async function bookFlight(publicId, flightNumber, button) {
+  async function bookFlight(publicId, flightNumber, button, feedback) {
     if (!accessToken()) {
-      setStatus("Sign in with Discord using the button at the top of the page before booking.", true);
+      const message = "Sign in with Discord using the button at the top of the page before booking.";
+      feedback.textContent = message;
+      feedback.classList.add("is-error");
+      setStatus(message, true);
       return;
     }
 
     button.disabled = true;
+    button.textContent = "Requesting booking…";
+    feedback.textContent = "Requesting your booking confirmation code…";
+    feedback.classList.remove("is-error");
     try {
       const result = await apiRequest("/api/bookings", {
         method: "POST",
@@ -158,11 +168,17 @@
         body: JSON.stringify({ publicId }),
       });
       button.textContent = "Check your Discord DMs";
-      setStatus(result?.message || `A confirmation code for ${flightNumber} was sent to your Discord DMs.`);
+      const message = result?.message || `A confirmation code for ${flightNumber} was sent to your Discord DMs.`;
+      feedback.textContent = message;
+      setStatus(message);
       confirmationForm.querySelector('[name="confirmationCode"]').focus();
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not submit your booking.", true);
+      const message = error instanceof Error ? error.message : "Could not submit your booking.";
+      feedback.textContent = message;
+      feedback.classList.add("is-error");
+      setStatus(message, true);
       button.disabled = false;
+      button.textContent = "Book this flight";
     }
   }
 

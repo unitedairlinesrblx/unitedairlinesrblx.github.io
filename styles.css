@@ -3445,6 +3445,22 @@ h3 {
   font-family: inherit;
 }
 
+.published-flight-feedback {
+  grid-column: 1 / -1;
+  min-height: 0;
+  margin: -12px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.published-flight-feedback:empty {
+  display: none;
+}
+
+.published-flight-feedback.is-error {
+  color: #762727;
+}
+
 .published-flight-book:disabled,
 .route-request-form button:disabled {
   cursor: not-allowed;
