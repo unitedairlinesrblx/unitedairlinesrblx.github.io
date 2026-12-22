@@ -3,8 +3,9 @@
   const status = document.querySelector("#booking-system-status");
   const flightList = document.querySelector("#published-flight-list");
   const confirmationForm = document.querySelector("#booking-confirmation-form");
+  const confirmationFeedback = document.querySelector("#confirmation-feedback");
   const boardingPass = document.querySelector("#boarding-pass");
-  if (!page || !status || !flightList || !confirmationForm || !boardingPass) return;
+  if (!page || !status || !flightList || !confirmationForm || !confirmationFeedback || !boardingPass) return;
 
   const apiBase = (page.dataset.bookingApiBase || window.UNITED_BOOKING_API_BASE || "").trim();
   const confirmationButton = confirmationForm.querySelector('button[type="submit"]');
@@ -206,12 +207,18 @@
   confirmationForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!accessToken()) {
-      setStatus("Sign in with Discord using the button at the top of the page before confirming your booking.", true);
+      const message = "Sign in with Discord using the button at the top of the page before confirming your booking.";
+      confirmationFeedback.textContent = message;
+      confirmationFeedback.classList.add("is-error");
+      setStatus(message, true);
       return;
     }
 
     const code = String(new FormData(confirmationForm).get("confirmationCode")).trim();
     confirmationButton.disabled = true;
+    confirmationButton.textContent = "Confirming booking…";
+    confirmationFeedback.textContent = "Checking your confirmation code…";
+    confirmationFeedback.classList.remove("is-error");
     setStatus("Confirming your booking…");
     try {
       const result = await apiRequest("/api/bookings/confirm", {
@@ -222,13 +229,19 @@
       if (!result?.boardingPass) throw new Error("The booking service returned an invalid boarding pass.");
       showBoardingPass(result.boardingPass);
       confirmationForm.reset();
-      setStatus(result.discordDmSent === false
+      const message = result.discordDmSent === false
         ? "Booking confirmed. Your boarding pass is shown below; I couldn't DM a copy."
-        : "Booking confirmed. Your boarding pass is shown below and was also sent to your Discord DMs.");
+        : "Booking confirmed. Your boarding pass is shown below and was also sent to your Discord DMs.";
+      confirmationFeedback.textContent = message;
+      setStatus(message);
     } catch (error) {
-      setStatus(error instanceof Error ? error.message : "Could not confirm your booking.", true);
+      const message = error instanceof Error ? error.message : "Could not confirm your booking.";
+      confirmationFeedback.textContent = message;
+      confirmationFeedback.classList.add("is-error");
+      setStatus(message, true);
     } finally {
       confirmationButton.disabled = !apiBase;
+      confirmationButton.textContent = "Confirm booking";
     }
   });
 

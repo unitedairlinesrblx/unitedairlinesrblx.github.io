@@ -3473,6 +3473,20 @@ h3 {
   text-align: left;
 }
 
+.confirmation-feedback {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.confirmation-feedback:empty {
+  display: none;
+}
+
+.confirmation-feedback.is-error {
+  color: #762727;
+}
+
 .booking-boarding-pass p {
   margin: 8px 0 0;
   color: var(--muted);
