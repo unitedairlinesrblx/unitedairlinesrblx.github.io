@@ -16,12 +16,12 @@
     <meta property="og:title" content="United Airlines PTFS | PTFS Virtual Airline Community">
     <meta property="og:description" content="United Airlines PTFS is an unofficial virtual airline community for Pilot Training Flight Simulator. Discover our community, partners, and crew.">
     <meta property="og:url" content="https://unitedairlinesrblx.github.io/">
-    <meta property="og:image" content="https://unitedairlinesrblx.github.io/assets/ptfs-home-hero.png">
+    <meta property="og:image" content="https://unitedairlinesrblx.github.io/assets/ptfs-home-hero.webp">
     <meta property="og:image:alt" content="United Airlines PTFS aircraft in Pilot Training Flight Simulator">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="United Airlines PTFS | PTFS Virtual Airline Community">
     <meta name="twitter:description" content="United Airlines PTFS is an unofficial virtual airline community for Pilot Training Flight Simulator. Discover our community, partners, and crew.">
-    <meta name="twitter:image" content="https://unitedairlinesrblx.github.io/assets/ptfs-home-hero.png">
+    <meta name="twitter:image" content="https://unitedairlinesrblx.github.io/assets/ptfs-home-hero.webp">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Oswald:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -84,7 +84,10 @@
 
     <main id="main-content" tabindex="-1">
       <section class="hero" aria-labelledby="hero-title">
-        <img class="hero-image" src="assets/ptfs-home-hero.png" alt="A United Airlines aircraft at the terminal in Pilot Training Flight Simulator" fetchpriority="high">
+        <picture class="hero-picture">
+          <source srcset="assets/ptfs-home-hero.webp" type="image/webp">
+          <img class="hero-image" src="assets/ptfs-home-hero.png" alt="A United Airlines aircraft at the terminal in Pilot Training Flight Simulator" fetchpriority="high">
+        </picture>
         <div class="hero-shade"></div>
         <div class="hero-inner">
           <div class="hero-copy" data-reveal>
