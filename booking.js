@@ -17,7 +17,7 @@
   }
 
   function accessToken() {
-    return sessionStorage.getItem(apiTokenKey);
+    return localStorage.getItem(apiTokenKey) || sessionStorage.getItem(apiTokenKey);
   }
 
   function formatDate(value) {

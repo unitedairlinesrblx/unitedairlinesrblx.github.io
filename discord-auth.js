@@ -8,6 +8,7 @@
   const stateKey = "ua-ptfs.discord.oauth-state";
   const verifierKey = "ua-ptfs.discord.pkce-verifier";
   const accessTokenKey = "ua-ptfs.discord.access-token";
+  const refreshTokenKey = "ua-ptfs.discord.refresh-token";
   const expiresAtKey = "ua-ptfs.discord.expires-at";
   const logoUrl = new URL("assets/discord-logo.png", document.baseURI).href;
   const authButtons = [...document.querySelectorAll("[data-discord-auth]")];
@@ -69,8 +70,27 @@
   }
 
   function clearSession() {
-    sessionStorage.removeItem(accessTokenKey);
-    sessionStorage.removeItem(expiresAtKey);
+    for (const key of [accessTokenKey, refreshTokenKey, expiresAtKey]) {
+      localStorage.removeItem(key);
+      sessionStorage.removeItem(key);
+    }
+  }
+
+  function getStoredSessionValue(key) {
+    const storedValue = localStorage.getItem(key);
+    if (storedValue !== null) return storedValue;
+
+    const previousValue = sessionStorage.getItem(key);
+    if (previousValue !== null) localStorage.setItem(key, previousValue);
+    return previousValue;
+  }
+
+  function saveTokens(tokens) {
+    localStorage.setItem(accessTokenKey, tokens.access_token);
+    if (typeof tokens.refresh_token === "string") {
+      localStorage.setItem(refreshTokenKey, tokens.refresh_token);
+    }
+    localStorage.setItem(expiresAtKey, String(Date.now() + tokens.expires_in * 1000));
   }
 
   function renderSignedOut() {
@@ -134,8 +154,9 @@
     });
 
     if (response.status === 401) {
-      clearSession();
-      throw new Error("Your Discord session expired. Please sign in again.");
+      const error = new Error("Your Discord access token expired.");
+      error.status = 401;
+      throw error;
     }
     if (!response.ok) {
       throw new Error("Could not load your Discord profile. Please try again.");
@@ -173,6 +194,39 @@
     return tokens;
   }
 
+  async function refreshSession() {
+    const refreshToken = getStoredSessionValue(refreshTokenKey);
+    if (!refreshToken) {
+      clearSession();
+      throw new Error("Your Discord session expired. Please sign in again.");
+    }
+
+    const response = await fetch(tokenUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "refresh_token",
+        client_id: clientId,
+        refresh_token: refreshToken,
+      }),
+    });
+
+    if (response.status === 400 || response.status === 401) {
+      clearSession();
+      throw new Error("Your Discord session expired. Please sign in again.");
+    }
+    if (!response.ok) {
+      throw new Error("Could not refresh your Discord session. Please try again.");
+    }
+
+    const tokens = await response.json();
+    if (typeof tokens.access_token !== "string" || !Number.isFinite(tokens.expires_in) || tokens.expires_in <= 0) {
+      throw new Error("Discord returned an invalid session refresh response.");
+    }
+    saveTokens(tokens);
+    return tokens.access_token;
+  }
+
   async function completeSignIn() {
     const url = new URL(window.location.href);
     const code = url.searchParams.get("code");
@@ -202,9 +256,7 @@
     }
 
     const tokens = await exchangeCode(code, verifier);
-    const expiresAt = Date.now() + tokens.expires_in * 1000;
-    sessionStorage.setItem(accessTokenKey, tokens.access_token);
-    sessionStorage.setItem(expiresAtKey, String(expiresAt));
+    saveTokens(tokens);
 
     const user = await requestCurrentUser(tokens.access_token);
     renderSignedIn(user);
@@ -213,17 +265,22 @@
   }
 
   async function restoreSession() {
-    const accessToken = sessionStorage.getItem(accessTokenKey);
+    let accessToken = getStoredSessionValue(accessTokenKey);
     if (!accessToken) return;
 
-    const expiresAt = Number(sessionStorage.getItem(expiresAtKey));
-    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      clearSession();
-      showNotice("Your Discord session expired. Please sign in again.");
-      return;
+    const expiresAt = Number(getStoredSessionValue(expiresAtKey));
+    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now() + 60_000) {
+      accessToken = await refreshSession();
     }
 
-    const user = await requestCurrentUser(accessToken);
+    let user;
+    try {
+      user = await requestCurrentUser(accessToken);
+    } catch (error) {
+      if (error.status !== 401) throw error;
+      accessToken = await refreshSession();
+      user = await requestCurrentUser(accessToken);
+    }
     renderSignedIn(user);
   }
 
